@@ -1,3 +1,4 @@
+ef8a1af1847c80dc4ac41ea50ada2a9a0b41db1a599d6339dfd42c978c08fe58  ./.gitignore
 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  ./.nojekyll
 81b31763ef6003615d69535369d406853d649a1b07ffcf58e8807418c4abf1af  ./README.md
 008a94c1e0e9ea95fa396e80af1417541addd864308e39a9aa531f066590476f  ./assets/bg/arches.svg
@@ -55,6 +56,12 @@ b5cf90cfa9564a8c544ec1ac376fafb9777c03376b6a8a40de4a6ca7674f727b  ./assets/fonts
 9cc2d2e90f7b51904468558b4ed529de8a8206497c8edb5e33122bd077e0158c  ./assets/fonts/noto-naskh-arabic-arabic-400-normal.woff2
 d2d8e6b155248d6706e2e9c6019e88d435873801efe3d5a3ed6f0ab69aa1511e  ./assets/fonts/noto-naskh-arabic-arabic-700-normal.woff2
 a6e59510dcaf3ec99db49427321a035ed94af555ffc7d27e7f430b5fd5e179f8  ./assets/fonts/uthmanic_hafs_v22.ttf
+835343bc0e51c57a5532952e32d8b60eef2a699e258ec88c443bd90b4c043025  ./assets/icons/apple-touch-icon.png
+2dd0af5d828bc6013d06df82bff82cb0d4881fbd16f736f4bec13eaceda8ef19  ./assets/icons/favicon-48.png
+b8095d8f22b9265bd4ab050ac2b256f1664d07c24b9214bea5ea35e84b7ac98c  ./assets/icons/icon-192.png
+2a40387511b9ef0f51f69fb762155001cb39db0ff35d87fb288cea28fdfecba3  ./assets/icons/icon-512.png
+20a1e57fdae6af7287409964ee21d18e57b0051a6abe8569d70fb8f7670dc667  ./assets/icons/icon.svg
+158c2254c625c92610a5ebb193e91f8984d11a3c5606c624d3a2e25657404009  ./assets/icons/maskable-512.png
 6493cee85546676052ded2782250b4eca5dc8ad56e8dffc46f2c5b76ff52bc9d  ./assets/orn/border.svg
 9ae2d782689f2e50302660d4854fb80f526c566344fa3b8bc80040e95dfd9d7c  ./assets/orn/number.svg
 b0769620ea673fe8f1cfa7e95f248b42a162d418a542a8fd5806601aaaccfe47  ./assets/orn/title-short.svg
@@ -64,12 +71,14 @@ a8f03a33914a5e94a8cd36fdfc29cc5a6d2ce3ba813cf1f725596c472156af00  ./data/mushaf.
 bae543d395b45f4ee9405e4c5acfa7b479d08ec756bde3ca2c41d0a59bf2f672  ./data/quran-meta-LICENSE.txt
 ab5019702fc13441025a8b6a4099429b29da38afc144e74b5be1aa738102fbfc  ./data/quran-qcf4-LICENSE.md
 c0be7b62db8405c3bb06c591df276abc318a0228ec7c17ededf111daf6ee12c0  ./data/verses.json
-96bd74828e6775361795da3264db93d47d57a9ac4e24aa29f08b18835dd8e60a  ./index.html
+27f47c388eea1d57bb70a3c1cb8260d9599e97fcfa776b8553885882ea415da3  ./index.html
 5ef4f2c8c8507cb0e399a3b4d1d5ab3a0d1992743321fa67b389e11edd249334  ./js/app.js
 ee4dc4fec237ef6b753896e8a57de1c4bc5175a7453f9db39a29beee07804b6b  ./js/data.js
 acd9cf72ae8968655741dd9eaa240ad5b2efd6afebecb0f17d1778a2536abe3b  ./js/index.js
 53210e7b7cbd623764c2da0f8014841368f3efe85935145293d2f7e272381b33  ./js/page.js
 41cba91aa7a5e0312e29d8f4f928be25d0782aa0e904698813e84c74a91fed17  ./js/settings.js
 1bfcc185e96a51c6e591b0f2eb97d3760dbe8af406817fc3c98620e43363b757  ./js/store.js
+f4cd85c7ef0146d0a78829e747e25f9544a042bdc3c83a4856b117f49b8bc4c0  ./manifest.webmanifest
 f5f8a68f8465c37730d2a1b8943a17dadeb9383643ca2f6cc6ead2e338b35803  ./tools/build_data.py
+ba74f353fcae2e7dde799f51994d2aef2d2a81a40276ba3b04cca13678bb6f54  ./tools/build_icon.py
 136648d13f431b4daf9a04b80397f501dc5ae3dba08257439f0a7a1b2dc4d2e0  ./tools/build_ornament.py
