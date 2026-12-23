@@ -3,6 +3,7 @@ import { el, pageShell, fillPage, fontsFor, lineY, LINE_H } from './page.js';
 import { load, save as store } from './store.js';
 import { initIndex } from './index.js';
 import { initSettings, applyLook } from './settings.js';
+import { initAudio } from './audio.js';
 
 const { kd, N } = D;
 const $ = id => document.getElementById(id);
@@ -142,6 +143,7 @@ function tick(now) {
 
 function start() {
   if (playing) return;
+  if (A) A.stop();
   unit = passage(); fromPlace = D.placeOf(unit[0]); toPlace = D.endOf(unit[1]);
   if (S.stop === 'page') fromPlace = [leaf(cur)[0], 0];
   if (S.mode === 'scroll') {
@@ -158,17 +160,17 @@ function stop(done) {
   if (!playing) return;
   playing = false; cancelAnimationFrame(raf);
   track.style.transform = '';
-  wake(false); ui(); show();
+  wake(); ui(); show();
   if (done) toast('گەیشتە کۆتایی');
 }
-const toggle = () => playing ? stop() : start();
-const manual = () => { if (playing) { stop(); toast('وەستا'); } anchor = 0; };
+const toggle = () => A && A.on ? A.toggle() : playing ? stop() : start();
+const manual = () => { hands = performance.now(); if (playing) { stop(); toast('وەستا'); } anchor = 0; };
 
 function turnTo(n, dir) { cur = S.page = Math.min(N, Math.max(1, n)); elapsed = 0; save(); render(dir); }
 function go(d) {                                         // one page or one spread
   const l = leaf(cur), n = d > 0 ? l.at(-1) + 1 : l[0] - (two() ? 2 : 1);
   if (n < 1 || n > N) return;
-  anchor = 0; turnTo(n, d > 0 ? 'next' : 'prev');
+  anchor = 0; hands = performance.now(); turnTo(n, d > 0 ? 'next' : 'prev');
 }
 // Open a page, or the page of an ayah. A chosen ayah is marked for a few seconds.
 function open({ page, ayah, highlight }) {
@@ -182,7 +184,35 @@ function open({ page, ayah, highlight }) {
     else if (stage.scrollHeight > innerHeight) stage.scrollTop = lineY(...place) * u - innerHeight * .25;
   }
   paintMark(); show();
+  if (A && A.on) A.jump(ayah || D.M.pages[page - 1].v);      // go on reciting from the chosen place
 }
+/* ---------- following the recitation ---------- */
+let A = null, spoken = 0, hands = -1e9;                  // hands: when the reader last moved the page
+function voice(v, frac = 0, basmala = false) {
+  spoken = basmala ? 0 : v; paintVoice();
+  if (v) follow(v, frac, basmala);
+}
+function follow(v, frac, basmala) {
+  if (performance.now() - hands < 6000) return;           // let the reader look around for a moment
+  const a = basmala ? D.placeOf(v) : D.startOf(v), b = D.endOf(v);
+  if (S.mode === 'turn' && !leaf(cur).includes(a[0])) turnTo(a[0], a[0] > cur ? 'next' : 'prev');
+  const line = a[1] + Math.floor(Math.min(.999, frac) * (b[1] - a[1] + 1));
+  const H = innerHeight, y = S.mode === 'scroll' ? yOf([a[0], line]) : lineY(a[0], line) * u, top = stage.scrollTop;
+  if (S.mode === 'turn' && stage.scrollHeight <= H + 2) return;
+  if (y > top + H * .08 && y + LINE_H * u < top + H * .72) return;
+  const goal = Math.max(0, y - H * .2), far = Math.abs(goal - top) > H * 1.5;
+  if (Math.abs(goal - top) < 2) return;
+  if (!far && follow.goal !== undefined && Math.abs(follow.goal - goal) < 2 && performance.now() - follow.t < 1200) return;
+  follow.goal = goal; follow.t = performance.now();
+  stage.scrollTo({ top: goal, behavior: far || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  refresh();
+}
+function paintVoice() {
+  track.querySelectorAll('.rd').forEach(e => { if (+e.dataset.v !== spoken) e.classList.remove('rd'); });
+  if (spoken) track.querySelectorAll(`[data-v="${spoken}"]`).forEach(e => e.classList.add('rd'));
+}
+track.addEventListener('pageready', paintVoice);
+
 function paintMark() {
   track.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
   if (!mark) return;
@@ -193,13 +223,14 @@ function paintMark() {
 }
 track.addEventListener('pageready', paintMark);
 
-async function wake(on) {
+const busy = () => playing || !!(A && A.on && !A.paused);
+async function wake(on = busy()) {
   try {
-    if (on) { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; if (!playing) lock.release(); } }
+    if (on) { if (navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; if (!busy()) lock.release(); } }
     else if (lock) await lock.release();
   } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && playing) { last = performance.now(); wake(true); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && busy()) { last = performance.now(); wake(true); } });
 
 /* ---------- controls ---------- */
 let hideT = 0, toastT = 0;
@@ -213,9 +244,10 @@ function toast(t) {
   clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('on'), 3500);
 }
 function ui() {
-  $('bPlay').setAttribute('aria-pressed', playing);
-  $('bPlay').lastElementChild.textContent = playing ? 'وەستان' : 'دەستپێکردن';
-  $('playIcon').setAttribute('d', playing ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z');
+  const run = busy();
+  $('bPlay').setAttribute('aria-pressed', run);
+  $('bPlay').lastElementChild.textContent = run ? 'وەستان' : A && A.on ? 'بەردەوامبوون' : 'دەستپێکردن';
+  $('playIcon').setAttribute('d', run ? 'M8 5v14M16 5v14' : 'M8 5l11 7-11 7z');
   $('speed').textContent = S.mode === 'scroll' ? `${kd(S.speed)} هێڵ لە خولەکێکدا` : `${kd(S.time)} چرکە بۆ هەر گۆڕینێک`;
   $('timer').hidden = !(playing && S.mode === 'turn');
   body.classList.toggle('board', S.board);
@@ -232,6 +264,8 @@ async function full() {
     else throw 0;
   } catch { toast('ئەم وێبگەڕە پڕ شاشەی نییە. لە iPhone: دوگمەی Share، پاشان Add to Home Screen'); }
 }
+// After a tap or click the keyboard goes back to the page, so Space always means play or pause.
+$('controls').addEventListener('click', e => { if (e.detail && !document.querySelector('dialog[open]')) stage.focus({ preventScroll: true }); });
 $('bPlay').onclick = toggle;
 $('faster').onclick = () => step(1);
 $('slower').onclick = () => step(-1);
@@ -264,6 +298,7 @@ addEventListener('keydown', e => {
   if (document.querySelector('dialog[open]')) return;
   const k = e.key;
   if (k === ' ' && !e.target.closest('button')) { e.preventDefault(); toggle(); }
+  else if (k === 'Escape' && A.on) A.stop();
   else if (k === '+' || k === '=') step(1);
   else if (k === '-') step(-1);
   else if (k === 'ArrowLeft' || k === 'PageDown') { e.preventDefault(); stop(); go(1); }
@@ -280,7 +315,7 @@ function relayout() {                                    // keep the same line i
 addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(relayout); });
 
 /* ---------- start ---------- */
-const app = { S, save, open, toast, stop, page: () => cur, relayout, render, ui, ribbon, leaf };
+const app = { S, save, open, toast, stop, page: () => cur, relayout, render, ui, ribbon, leaf, show, voice, follow, wake: () => wake(), here: () => anchor || hereAyah() };
 async function boot() {
   applyLook(S);
   $('boot').hidden = false;
@@ -290,7 +325,7 @@ async function boot() {
     return;
   }
   $('boot').hidden = true;
-  initIndex(app); initSettings(app);
+  initIndex(app); initSettings(app); A = initAudio(app);
   render(); ui(); show();
 }
 boot();

@@ -4,7 +4,8 @@ export const DEFAULTS = {
   mode: 'scroll', speed: 8, time: 60, stop: 'end', repeat: false, rFrom: 1, rTo: 10,
   view: 'auto', fit: 'page', zoom: 100, board: false,
   paper: 'cream', paperC: '#F3E9D2', ink: 'black', inkC: '#1F2A44', light: 100, frame: true, marks: true,
-  desk: 'auto', deskC: '#C9C2AC', pattern: 'none', page: 1, bookmarks: []
+  desk: 'auto', deskC: '#C9C2AC', pattern: 'none', page: 1, bookmarks: [],
+  reciter: 'husary', aStop: 'surah', aRep: 1, aLoop: false, low: false
 };
 const KEY = 'mushaf.v1';
 export function load() {

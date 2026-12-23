@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>موسحەفی ئەلکترۆنی</title>
-<meta name="claude:search" content="An electronic Quran reader (mushaf) in Kurdish Sorani with all 604 pages laid out like the Madinah mushaf. The reader can let pages scroll smoothly or turn by themselves, stop at a page, surah, hizb, juz or range, search ayahs, bookmark pages, and change colours and size. Cream pages with green and rose floral surah titles.">
+<meta name="claude:search" content="An electronic Quran reader (mushaf) in Kurdish Sorani with all 604 pages laid out like the Madinah mushaf. The reader can let pages scroll smoothly or turn by themselves, stop at a page, surah, hizb, juz or range, search ayahs, bookmark pages, listen to famous reciters ayah by ayah, and change colours and size. Cream pages with green and rose floral surah titles.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14532D">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,9 +31,16 @@
     <output id="speed"></output>
     <button id="faster" aria-label="زیادکردن"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
   </div>
+  <div id="audiobar" role="group" aria-label="خوێندنەوە" hidden>
+    <button id="aPrev" aria-label="ئایەتی پێشتر"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></svg></button>
+    <button id="aLabel" aria-label="گۆڕینی قارئ"><b id="aNow"></b><span id="aWho"></span></button>
+    <button id="aNext" aria-label="ئایەتی دواتر"><svg viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5v14"/></svg></button>
+    <button id="aStopB" aria-label="کۆتاییهێنان بە خوێندنەوە"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
   <nav id="bar" aria-label="کۆنتڕۆڵ">
     <button id="bIndex"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>پێرست</span></button>
     <button id="bPlay" class="main" aria-pressed="false"><svg viewBox="0 0 24 24"><path id="playIcon" d="M8 5l11 7-11 7z"/></svg><span>دەستپێکردن</span></button>
+    <button id="bListen" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg><span>گوێگرتن</span></button>
     <button id="bFull"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>پڕ شاشە</span></button>
     <button id="bSet"><svg viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.5"/><circle cx="8" cy="16" r="2.5"/></svg><span>ڕێکخستن</span></button>
   </nav>
@@ -46,6 +53,38 @@
     <button data-tab="surah">سوورەت</button><button data-tab="juz">جوزء</button><button data-tab="hizb">حیزب</button><button data-tab="marks">نیشانەکراو</button>
   </div>
   <div id="list"></div>
+</dialog>
+
+<dialog id="dAudio" aria-labelledby="tAudio" tabindex="-1">
+  <header><h2 id="tAudio">گوێگرتن</h2><button class="x" aria-label="داخستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <form id="aForm">
+    <div class="aBody">
+    <fieldset><legend>لە کوێوە</legend>
+      <div class="line2"><select id="aSurah" aria-label="سوورەت"></select><label>ئایەتی <input type="number" id="aFrom" min="1" value="1" inputmode="numeric"></label></div>
+    </fieldset>
+    <fieldset><legend>تا کوێ</legend>
+      <label><input type="radio" name="aStop" value="page"><span>کۆتایی لاپەڕە</span></label>
+      <label><input type="radio" name="aStop" value="surah"><span>کۆتایی سوورەت</span></label>
+      <label><input type="radio" name="aStop" value="juz"><span>کۆتایی جوزء</span></label>
+      <label><input type="radio" name="aStop" value="ayah"><span>ئایەتێک</span></label>
+      <label><input type="radio" name="aStop" value="end"><span>بەردەوام</span></label>
+      <div class="line2" id="aToRow"><label>تا ئایەتی <input type="number" id="aTo" min="1" value="1" inputmode="numeric"></label></div>
+    </fieldset>
+    <fieldset class="reps"><legend>هەر ئایەتێک چەند جار</legend>
+      <label><input type="radio" name="aRep" value="1"><span>١</span></label>
+      <label><input type="radio" name="aRep" value="2"><span>٢</span></label>
+      <label><input type="radio" name="aRep" value="3"><span>٣</span></label>
+      <label><input type="radio" name="aRep" value="5"><span>٥</span></label>
+      <label><input type="radio" name="aRep" value="10"><span>١٠</span></label>
+      <label class="wide"><input type="checkbox" name="aLoop"><span>هەموو بەشەکە دووبارە بکەرەوە</span></label>
+    </fieldset>
+    <h3>قارئ</h3>
+    <div id="aWhoList"></div>
+    <fieldset><label class="wide"><input type="checkbox" name="low"><span>ئینتەرنێتی کەمتر (کوالیتیی نزمتر، ئەگەر هەبێت)</span></label></fieldset>
+    <p class="note">دەنگەکان تۆماری قارئەکانن بە ڕیوایەتی حەفص، لە EveryAyah.com ـەوە پەخش دەکرێن و پێویستیان بە ئینتەرنێتە.</p>
+    </div>
+    <button id="aGo">دەستپێکردنی خوێندنەوە</button>
+  </form>
 </dialog>
 
 <dialog id="dSet" aria-labelledby="tSet" tabindex="-1">
@@ -121,6 +160,7 @@
   <details><summary>دەربارە</summary>
     <p>موسحەفی مەدینە، ڕیوایەتی حەفص لە عاصم، ٦٠٤ لاپەڕە.</p>
     <p>فۆنت: QCF4 (١٤٤١ک)، کۆمەڵگەی مەلیک فەهد بۆ چاپکردنی موسحەفی شەریف، خەتی عوسمان تەها. داتای لاپەڕەکان: quran-qcf4 1.1.0. دەقی گەڕان: UthmanicHafs v22. سنووری جوزء و حیزب: quran-meta 7.1.0. فۆنتی ڕووکار: Noto Naskh Arabic.</p>
+    <p>دەنگ: EveryAyah.com، ئایەت بە ئایەت، ڕیوایەتی حەفص. مافی تۆمارەکان هی خاوەنەکانیانە. لەکاتی گوێگرتندا ئامێرەکە ڕاستەوخۆ بەو سایتەوە پەیوەست دەبێت.</p>
     <p>سەردێڕ و چوارچێوەکان بۆ ئەم ئەپە کێشراون و نەخشی چاپەکە نین.</p>
   </details>
 </dialog>

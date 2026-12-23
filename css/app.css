@@ -67,7 +67,7 @@ body[data-pattern=arches]{background:var(--desk) url(../assets/bg/arches.svg) ce
 
 /* ---------- controls ---------- */
 #controls{position:fixed;inset-inline:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;transition:opacity .3s,transform .3s}
-#bar,#speedbar{pointer-events:auto;display:flex;align-items:center;background:var(--green);color:#fff;border-radius:14px;box-shadow:0 4px 18px #0005;padding:4px}
+#bar,#speedbar,#audiobar{pointer-events:auto;display:flex;align-items:center;background:var(--green);color:#fff;border-radius:14px;box-shadow:0 4px 18px #0005;padding:4px}
 #bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 12px;border-radius:10px;font-size:13px;line-height:1.5;min-width:76px}
 #bar .main{background:#fff;color:var(--green);font-weight:700;min-width:92px}
 #speedbar output{min-width:11em;text-align:center;font-size:15px}
@@ -134,3 +134,17 @@ details p{font-size:15px}
 .ayah .q{display:block;font:24px/1.9 UthmanicHafs;color:#111}
 #boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--desk);z-index:5}
 #boot button{border:1px solid;border-radius:10px;padding:0 20px}
+.rd{background:color-mix(in srgb,var(--mark-bg,#2E7D4F) 20%,transparent)}
+#audiobar button{display:grid;place-items:center}
+#audiobar #aLabel{min-width:9.5em;line-height:1.35;padding:4px 8px}
+#aNow{font-size:16px}#aWho{font-size:13px}
+#bListen[aria-pressed=true]{background:#ffffff26}
+@media(max-width:520px){#bar{width:calc(100vw - 16px)}#bar button,#bar .main,.board #bar button{flex:1;min-width:0;padding:4px 2px}}
+#dAudio[open]{display:flex;flex-direction:column;height:min(780px,calc(100dvh - 24px));overflow:hidden}
+#aForm{flex:1;min-height:0;display:flex;flex-direction:column}
+.aBody{flex:1;overflow:auto;overscroll-behavior:contain;padding:2px}
+#aGo{background:var(--green);color:#fff;font-weight:700;border-radius:12px;margin-top:10px;font-size:18px}
+select{flex:1;font:inherit;height:46px;border:1px solid #14532D55;border-radius:10px;background:#fff;color:inherit;padding:0 10px}
+.reps label:not(.wide){flex:1 1 15%}.who label{flex:1 1 45%}
+.note{font-size:15px;color:#4d5a50}
+@media(min-width:1600px){#aNow{font-size:21px}#aWho{font-size:17px}}
