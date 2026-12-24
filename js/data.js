@@ -48,6 +48,14 @@ export const surahRange = s => [first[s], first[s] + M.surahs[s - 1][2] - 1];
 // Where a passage begins on paper; a surah begins at its title.
 export function placeOf(v) { const [s, a] = ref(v); return a === 1 ? title[s] : from[v]; }
 
+const DAYS = ['یەکشەممە', 'دووشەممە', 'سێشەممە', 'چوارشەممە', 'پێنجشەممە', 'هەینی', 'شەممە'];
+export function when(t) {
+  const d = new Date(t), p = n => String(n).padStart(2, '0'), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate());
+  const ago = Math.round((day(new Date()) - day(d)) / 864e5), name = ago === 0 ? 'ئەمڕۆ' : ago === 1 ? 'دوێنێ' : DAYS[d.getDay()];
+  return kd(`${name} ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}، ${p(d.getHours())}:${p(d.getMinutes())}`);
+}
+export const nameOf = v => { const [s, a] = ref(v); return `${M.surahs[s - 1][0]} ${kd(a)}`; };
+
 /* ---------- fonts ---------- */
 const KEEP = 5;                                     // each file is about 2 MB when decoded
 const PINNED = new Set(['QCF4_QBSML', 'QCF4_Hafs_01']);

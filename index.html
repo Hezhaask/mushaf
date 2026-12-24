@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>موسحەفی ئەلکترۆنی</title>
-<meta name="claude:search" content="An electronic Quran reader (mushaf) in Kurdish Sorani with all 604 pages laid out like the Madinah mushaf. The reader can let pages scroll smoothly or turn by themselves, stop at a page, surah, hizb, juz or range, search ayahs, bookmark pages, listen to famous reciters ayah by ayah, and change colours and size. Cream pages with green and rose floral surah titles.">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:search" content="An electronic Quran reader (mushaf) in Kurdish Sorani with all 604 pages laid out like the Madinah mushaf. The reader can let pages scroll smoothly or turn by themselves, stop at a page, surah, hizb, juz or range, search ayahs, bookmark pages, listen to famous reciters ayah by ayah, tap an ayah for a Kurdish translation, as-Saadi's tafsir and personal notes, return to where reading stopped, and change colours and size. Cream pages with green and rose floral surah titles.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#14532D">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icons/favicon-48.png" sizes="48x48" type="image/png">
@@ -24,6 +24,11 @@
 
 <button id="next" class="edge" aria-label="لاپەڕەی دواتر"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 <button id="prev" class="edge" aria-label="لاپەڕەی پێشتر"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+
+<aside id="resume" aria-label="دوا شوێنی وەستان" hidden>
+  <div><small>دوا جار لێرە وەستایت</small><b id="rWhere"></b><small id="rWhen"></small></div>
+  <button id="rGo">بەردەوامبە</button><button id="rNo" aria-label="داخستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</aside>
 
 <div id="controls">
   <div id="speedbar" role="group" aria-label="خێرایی">
@@ -50,9 +55,17 @@
   <header><h2 id="tIndex">پێرست و گەڕان</h2><button class="x" aria-label="داخستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <form id="findForm" role="search"><input id="q" type="search" autocomplete="off" enterkeyhint="search" aria-label="گەڕان" placeholder="سوورەت، وشەی ئایەت، لاپەڕە، ٢:٢٥٥"></form>
   <div id="tabs">
-    <button data-tab="surah">سوورەت</button><button data-tab="juz">جوزء</button><button data-tab="hizb">حیزب</button><button data-tab="marks">نیشانەکراو</button>
+    <button data-tab="surah">سوورەت</button><button data-tab="juz">جوزء</button><button data-tab="hizb">حیزب</button><button data-tab="stops">وەستانەکان</button><button data-tab="marks">نیشانەکراو</button><button data-tab="notes">تێبینی</button>
   </div>
   <div id="list"></div>
+</dialog>
+
+<dialog id="dAyah" aria-labelledby="yTitle" tabindex="-1">
+  <header><button id="yPrev" aria-label="ئایەتی پێشتر"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><div><h2 id="yTitle"></h2><small id="yPage"></small></div><button id="yNext" aria-label="ئایەتی دواتر"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="x" aria-label="داخستن"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p id="yText" lang="ar"></p>
+  <div id="yTabs"></div>
+  <div id="yBody"></div>
+  <div id="yActs"><button id="yListen"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg><span>گوێگرتن</span></button><button id="yStop"><svg viewBox="0 0 24 24"><path d="M7 3h10v18l-5-4-5 4z"/></svg><span>لێرە وەستام</span></button></div>
 </dialog>
 
 <dialog id="dAudio" aria-labelledby="tAudio" tabindex="-1">
@@ -122,6 +135,22 @@
       <label><input type="checkbox" name="marks"><span>نیشانەی ئایەت بە سەوز</span></label>
       <label class="wide"><input type="checkbox" name="board"><span>دۆخی سمارت بۆرد (دوگمەی گەورەتر)</span></label>
     </fieldset>
+    <h3>تەفسیر و تێبینی</h3>
+    <fieldset>
+      <label class="wide"><input type="checkbox" name="tap"><span>کردنەوەی ئایەت بە کلیک</span></label>
+      <label><input type="checkbox" name="tBamoki"><span>باموکی (کوردی)</span></label>
+      <label><input type="checkbox" name="tSaadi"><span>السعدي (عەرەبی)</span></label>
+    </fieldset>
+    <fieldset><legend>سەرەتا کامیان بکرێتەوە</legend>
+      <label><input type="radio" name="tFirst" value="bamoki"><span>باموکی</span></label>
+      <label><input type="radio" name="tFirst" value="saadi"><span>السعدي</span></label>
+    </fieldset>
+    <fieldset><legend>قەبارەی نووسینی تەفسیر</legend>
+      <div class="line2"><input type="range" id="tSize" name="tSize" min="15" max="34" step="1" aria-label="قەبارەی نووسینی تەفسیر"><output id="tSizeOut"></output></div>
+    </fieldset>
+    <fieldset><legend>کۆپیی تێبینی، نیشانە و شوێنی وەستانەکان</legend>
+      <div class="line2"><button type="button" id="bkSave" class="plain">پاشەکەوتکردن لە فایل</button><label class="file"><input type="file" id="bkLoad" accept=".json,application/json"><span>گەڕاندنەوە لە فایل</span></label><small>ئەمانە تەنها لەسەر ئەم ئامێرەن. پێش گۆڕینی مۆبایل یان سڕینەوەی ئەپەکە، کۆپییەک هەڵبگرە.</small></div>
+    </fieldset>
     <h3>ڕەنگ</h3>
     <fieldset><legend>لاپەڕە</legend>
       <label class="sw"><input type="radio" name="paper" value="cream"><span><i style="background:#F8F6EF"></i>کرێمی</span></label>
@@ -161,6 +190,7 @@
     <p>موسحەفی مەدینە، ڕیوایەتی حەفص لە عاصم، ٦٠٤ لاپەڕە.</p>
     <p>فۆنت: QCF4 (١٤٤١ک)، کۆمەڵگەی مەلیک فەهد بۆ چاپکردنی موسحەفی شەریف، خەتی عوسمان تەها. داتای لاپەڕەکان: quran-qcf4 1.1.0. دەقی گەڕان: UthmanicHafs v22. سنووری جوزء و حیزب: quran-meta 7.1.0. فۆنتی ڕووکار: Noto Naskh Arabic.</p>
     <p>دەنگ: EveryAyah.com، ئایەت بە ئایەت، ڕیوایەتی حەفص. مافی تۆمارەکان هی خاوەنەکانیانە. لەکاتی گوێگرتندا ئامێرەکە ڕاستەوخۆ بەو سایتەوە پەیوەست دەبێت.</p>
+    <p>کوردی: وەرگێڕانی واتاکانی قورئان، محەمەد ساڵح باموکی، لە QuranEnc.com ـەوە، بێ گۆڕانکاری. السعدي: تيسير الكريم الرحمن، دەقی ئەلکترۆنی لە QUL (Tarteel)، نوسخەی 308.</p>
     <p>سەردێڕ و چوارچێوەکان بۆ ئەم ئەپە کێشراون و نەخشی چاپەکە نین.</p>
   </details>
 </dialog>

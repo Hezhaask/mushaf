@@ -1,4 +1,4 @@
-import { DEFAULTS, getImage, putImage, dropImage } from './store.js';
+import { DEFAULTS, getImage, putImage, dropImage, backup, restore } from './store.js';
 import { kd } from './data.js';
 const $ = id => document.getElementById(id), root = document.documentElement;
 const PAPER = { cream: '#F8F6EF', white: '#FFFFFF', green: '#E6F0E2', blue: '#E4EDF6', dark: '#141915' };
@@ -35,7 +35,7 @@ export function initSettings(app) {
     $('zoomRow').hidden = S.fit !== 'manual';
     $('rangeRow').hidden = S.stop !== 'range';
     $('viewSet').hidden = S.mode !== 'turn';
-    $('zoomOut').textContent = kd(S.zoom) + '٪'; $('lightOut').textContent = kd(S.light) + '٪';
+    $('zoomOut').textContent = kd(S.zoom) + '٪'; $('lightOut').textContent = kd(S.light) + '٪'; $('tSizeOut').textContent = kd(S.tSize);
     $('paperC').hidden = S.paper !== 'custom'; $('inkC').hidden = S.ink !== 'custom'; $('deskC').hidden = S.desk !== 'custom';
     $('imgRow').hidden = S.pattern !== 'image'; $('imgDrop').hidden = !bgUrl;
     $('warn').hidden = applyLook(S) >= 4.5;
@@ -57,6 +57,21 @@ export function initSettings(app) {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     try { showImage(await putImage(f)); } catch (x) { console.error(x); app.toast('ئەم وێنەیە نەکرایەوە. JPG یان PNG تاقی بکەرەوە.'); }
+  });
+  $('bkSave').onclick = async () => {
+    const d = new Date(), name = `mushaf-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const file = new File([backup(S)], name, { type: 'application/json' });
+    if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  };
+  $('bkLoad').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    try { const n = restore(await f.text(), S); app.save(); app.ribbon(); app.paintNotes(); app.toast(`گەڕێنرایەوە: ${kd(n)} تێبینی`); }
+    catch (x) { console.error(x); app.toast('ئەم فایلە کۆپیی ئەم ئەپە نییە'); }
   });
   $('imgDrop').onclick = async () => { await dropImage(); showImage(null); };
   $('reset').onclick = () => { const keep = { page: S.page, bookmarks: S.bookmarks }; Object.assign(S, DEFAULTS, keep); app.save(); fill(); app.ui(); app.render(); };

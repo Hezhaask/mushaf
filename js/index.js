@@ -1,6 +1,7 @@
 // Index, search and bookmarks
 import * as D from './data.js';
 import { el } from './page.js';
+import { notes, stops, dropStop } from './store.js';
 const { kd } = D, $ = id => document.getElementById(id);
 
 export function initIndex(app) {
@@ -33,6 +34,23 @@ export function initIndex(app) {
         x.onclick = () => { flip(m); draw(); };
         w.append(row(kd(m), name(D.surahOf(D.M.pages[m - 1].v)), 'جوزء ' + kd(D.juzOfPage(m)), { page: m }), x);
         out.push(w);
+      }
+    } else if (tab === 'stops') {
+      if (!stops.length) out.push(el('p', '', 'هێشتا هیچ شوێنێک پاشەکەوت نەکراوە. شوێنی وەستانت خۆکار پاشەکەوت دەبێت، یان لەسەر ئایەتێک «لێرە وەستام» دابگرە.'));
+      for (const s of stops) {
+        const w = el('div', 'pair'), x = el('button', 'del', '×'), b = row(s.m ? '★' : '', D.nameOf(s.v), `${D.when(s.t)} · لاپەڕە ${kd(D.startOf(s.v)[0])}`, { ayah: s.v, highlight: true }, 'two');
+        x.setAttribute('aria-label', 'سڕینەوەی ' + D.nameOf(s.v));
+        x.onclick = () => { dropStop(s); draw(); };
+        w.append(b, x); out.push(w);
+      }
+    } else if (tab === 'notes') {
+      const all = Object.entries(notes).sort((a, b) => a[0] - b[0]);
+      if (!all.length) out.push(el('p', '', 'هێشتا هیچ تێبینییەکت نەنووسیوە. کلیک لەسەر ئایەتێک بکە و «تێبینی» هەڵبژێرە.'));
+      for (const [v, n] of all) {
+        const b = el('button', 'ayah');
+        b.append(el('b', '', D.nameOf(+v)), el('span', 'nx', n.x), el('span', 'sd', D.when(n.t)));
+        b.onclick = () => { $('dIndex').close(); app.open({ ayah: +v }); app.sheet(+v, 'note'); };
+        out.push(b);
       }
     } else {
       const list = D.M[tab], cur = tab === 'juz' ? D.juzOf(here) : D.hizbOf(here), t = tab === 'juz' ? 'جوزئی ' : 'حیزبی ';

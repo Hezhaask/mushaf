@@ -1,9 +1,10 @@
 import * as D from './data.js';
 import { el, pageShell, fillPage, fontsFor, lineY, LINE_H } from './page.js';
-import { load, save as store } from './store.js';
+import { load, save as store, stops, stopAt, notes } from './store.js';
 import { initIndex } from './index.js';
 import { initSettings, applyLook } from './settings.js';
 import { initAudio } from './audio.js';
+import { initAyah } from './ayah.js';
 
 const { kd, N } = D;
 const $ = id => document.getElementById(id);
@@ -70,7 +71,7 @@ function refresh() {
     track.append(p); fillPage(p).then(trim); ribbon();
   }
   const c = Math.min(N, Math.max(1, Math.floor((y + H * .4) / P) + 1));
-  if (c !== cur) { cur = S.page = c; save(); }
+  if (c !== cur) { cur = S.page = c; active = true; save(); }
 }
 function trim() {
   const used = new Set();
@@ -158,7 +159,7 @@ function start() {
 }
 function stop(done) {
   if (!playing) return;
-  playing = false; cancelAnimationFrame(raf);
+  playing = false; cancelAnimationFrame(raf); active = true; note();
   track.style.transform = '';
   wake(); ui(); show();
   if (done) toast('گەیشتە کۆتایی');
@@ -166,7 +167,7 @@ function stop(done) {
 const toggle = () => A && A.on ? A.toggle() : playing ? stop() : start();
 const manual = () => { hands = performance.now(); if (playing) { stop(); toast('وەستا'); } anchor = 0; };
 
-function turnTo(n, dir) { cur = S.page = Math.min(N, Math.max(1, n)); elapsed = 0; save(); render(dir); }
+function turnTo(n, dir) { if (n !== cur) active = true; cur = S.page = Math.min(N, Math.max(1, n)); elapsed = 0; save(); render(dir); }
 function go(d) {                                         // one page or one spread
   const l = leaf(cur), n = d > 0 ? l.at(-1) + 1 : l[0] - (two() ? 2 : 1);
   if (n < 1 || n > N) return;
@@ -212,6 +213,45 @@ function paintVoice() {
   if (spoken) track.querySelectorAll(`[data-v="${spoken}"]`).forEach(e => e.classList.add('rd'));
 }
 track.addEventListener('pageready', paintVoice);
+
+/* ---------- the ayah that is open in the sheet, and note marks ---------- */
+let chosen = 0, B = null;
+function paintNotes() {
+  track.querySelectorAll('.sel').forEach(e => { if (+e.dataset.v !== chosen) e.classList.remove('sel'); });
+  if (chosen) track.querySelectorAll(`[data-v="${chosen}"]`).forEach(e => e.classList.add('sel'));
+  track.querySelectorAll('.end').forEach(e => e.classList.toggle('noted', !!notes[e.dataset.v]));
+}
+track.addEventListener('pageready', paintNotes);
+function choose(v) {                                     // keep the ayah above the sheet when the page can scroll
+  chosen = v; if (v) hands = performance.now();
+  if (v) {
+    const a = D.startOf(v);
+    if (S.mode === 'turn' && !leaf(cur).includes(a[0])) turnTo(a[0], a[0] > cur ? 'next' : 'prev');
+    const y = S.mode === 'scroll' ? yOf(a) : lineY(...a) * u, top = stage.scrollTop, H = innerHeight;
+    if ((S.mode === 'scroll' || stage.scrollHeight > H + 2) && (y < top + 8 || y > top + H * .3)) { stage.scrollTop = Math.max(0, y - H * .06); refresh(); }
+  }
+  paintNotes();
+}
+
+/* ---------- where reading stopped ---------- */
+let active = false;
+const reading = () => spoken || anchor || hereAyah();
+const note = () => { if (active && D.M) stopAt(reading(), false, v => leaf(cur).includes(D.startOf(v)[0])); };
+setInterval(note, 10000);
+setTimeout(() => { active = true; }, 20000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) note(); });
+addEventListener('pagehide', note);
+function resumeCard() {
+  const s = stops[0], c = $('resume');
+  if (!s) return;
+  $('rWhere').textContent = `${D.nameOf(s.v)} · لاپەڕە ${kd(D.startOf(s.v)[0])}`;
+  $('rWhen').textContent = D.when(s.t);
+  c.hidden = false;
+  const close = () => { c.hidden = true; };
+  $('rGo').onclick = () => { close(); open({ ayah: s.v, highlight: true }); };
+  $('rNo').onclick = close;
+  setTimeout(close, 15000);
+}
 
 function paintMark() {
   track.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
@@ -281,7 +321,7 @@ for (const d of document.querySelectorAll('dialog')) {
 
 /* ---------- touch, wheel, keys ---------- */
 let down = null;
-stage.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, quiet: body.classList.contains('quiet') }; });
+stage.addEventListener('pointerdown', e => { tapped = 0; down = { x: e.clientX, y: e.clientY, quiet: body.classList.contains('quiet') }; });
 stage.addEventListener('pointermove', e => { if (down && playing && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) manual(); });
 stage.addEventListener('pointercancel', () => { manual(); down = null; });         // native scrolling took over
 stage.addEventListener('pointerup', e => {
@@ -289,8 +329,26 @@ stage.addEventListener('pointerup', e => {
   const dx = e.clientX - down.x, dy = e.clientY - down.y, q = down.quiet;
   down = null;
   if (S.mode === 'turn' && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) return go(dx > 0 ? 1 : -1);
-  if (Math.hypot(dx, dy) < 8 && !e.target.closest('button')) { if (q) show(); else { clearTimeout(hideT); body.classList.add('quiet'); } }
+  if (Math.hypot(dx, dy) < 8 && !e.target.closest('button')) {
+    // At rest a tap on an ayah opens it. While the page moves or a reciter reads, the first tap brings the buttons.
+    const v = S.tap && !(q && busy()) ? ayahAt(e) : 0;
+    if (v) { tapped = v; return; }                       // opened by the click that follows, or that click would close it
+    if (q) show(); else { clearTimeout(hideT); body.classList.add('quiet'); }
+  }
 });
+let tapped = 0;
+stage.addEventListener('click', () => { const v = tapped; tapped = 0; if (v) { stop(); B.show(v); } });
+function ayahAt(e) {
+  const hit = e.target.closest('[data-v]');
+  if (hit) return +hit.dataset.v;
+  const row = e.target.closest('.line');                 // between the words: the nearest one
+  if (!row) return 0;
+  let best = 0, far = 40;
+  for (const s of row.querySelectorAll('[data-v]')) { const r = s.getBoundingClientRect(), d = Math.max(r.left - e.clientX, e.clientX - r.right, 0); if (d < far) { far = d; best = +s.dataset.v; } }
+  return best;
+}
+// The page itself never zooms; the size is set in the settings.
+for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 stage.addEventListener('wheel', manual, { passive: true });
 stage.addEventListener('scroll', () => { if (!playing) refresh(); }, { passive: true });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.movementX || e.movementY)) show(); });
@@ -315,7 +373,7 @@ function relayout() {                                    // keep the same line i
 addEventListener('resize', () => { cancelAnimationFrame(rs); rs = requestAnimationFrame(relayout); });
 
 /* ---------- start ---------- */
-const app = { S, save, open, toast, stop, page: () => cur, relayout, render, ui, ribbon, leaf, show, voice, follow, wake: () => wake(), here: () => anchor || hereAyah() };
+const app = { S, save, open, toast, stop, page: () => cur, relayout, render, ui, ribbon, leaf, show, voice, follow, wake: () => wake(), here: () => anchor || hereAyah(), choose, paintNotes, listen: v => A.jump(v), sheet: (v, t) => B.show(v, t), leafHas: v => leaf(cur).includes(D.startOf(v)[0]) };
 async function boot() {
   applyLook(S);
   $('boot').hidden = false;
@@ -325,7 +383,7 @@ async function boot() {
     return;
   }
   $('boot').hidden = true;
-  initIndex(app); initSettings(app); A = initAudio(app);
-  render(); ui(); show();
+  initIndex(app); initSettings(app); A = initAudio(app); B = initAyah(app);
+  render(); ui(); show(); resumeCard();
 }
 boot();
